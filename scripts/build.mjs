@@ -89,7 +89,7 @@ await writeFile(
 );
 const assets = (await files("dist"))
   .map((file) => "/" + relative(resolve("dist"), file))
-  .filter((file) => file !== "/_headers")
+  .filter((file) => file !== "/_headers" && file !== "/og.png")
   .map((file) => (file === "/index.html" ? "/" : file));
 await build({
   configFile: false,
