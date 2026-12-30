@@ -721,6 +721,7 @@
           bind:checked={save.autoCross}
           onchange={persist}
         /></label
+      ><button id="game-files" onclick={() => location.replace('/transfer.html')}><IconShare size={23} /><span>save / load files</span></button
       ><button onclick={exportSave}
         ><IconShare size={23} /><span>move saved progress</span></button
       >{#if pwa.installable}<button

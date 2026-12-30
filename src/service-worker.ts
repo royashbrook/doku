@@ -65,7 +65,7 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     (async () => {
       const own = await caches.open(cacheName);
-      if (request.mode === "navigate")
+      if (request.mode === "navigate" && !["/transfer", "/transfer.html"].includes(url.pathname))
         return (await own.match("/")) ?? fetch(request);
       return (
         (await own.match(url.pathname)) ??
