@@ -28,7 +28,9 @@
   import { blocked, conflict, dailyIndex, hint, won } from "./lib/puzzle.ts";
   import { paint, palette } from "./lib/colors.ts";
   import type { Cell, Hint, Puzzle } from "./lib/puzzle.ts";
-  import { load, parseSave, store } from "./lib/storage.ts";
+  import {
+    CHANGED, SAVE_KEY, load, parseSave, replaceSave, savedCount, store,
+  } from "./lib/storage.ts";
   import type { Save } from "./lib/storage.ts";
   import { startPwa, initialPwaState } from "./lib/pwa.ts";
 
@@ -37,7 +39,9 @@
   const loaded = load(sizes);
   let save = $state<Save>(loaded.save),
     warning = $state(loaded.warning),
-    writesBlocked = loaded.blocked;
+    writesBlocked = $state(loaded.blocked),
+    lastSaved = $state(loaded.raw),
+    lastSnapshot = JSON.stringify(loaded.save);
   let screen = $state<"home" | "play" | "levels" | "looks">("home");
   let index = $state(loaded.save.current),
     cells = $state<Cell[]>([]),
@@ -96,9 +100,18 @@
   const day = () => new Date().toLocaleDateString("en-CA");
   function persist() {
     if (screen === "play") save.boards[index] = [...cells];
-    if (!writesBlocked && !store(save))
-      warning =
+    if (writesBlocked) return;
+    try {
+      const raw = JSON.stringify(save);
+      // Parsing can reorder fields. Visiting Files alone must not rewrite a save.
+      if (raw === lastSnapshot) return;
+      store(raw, lastSaved);
+      lastSnapshot = lastSaved = raw;
+      warning = "";
+    } catch (error) {
+      warning = error instanceof Error && error.message === CHANGED ? CHANGED :
         "Progress is not being saved on this device. You can copy a save code from More.";
+    }
   }
   function play(at = save.current, isDaily = false) {
     index = at;
@@ -193,6 +206,7 @@
   }
   function previewImport() {
     try {
+      if (localStorage.getItem(SAVE_KEY) !== lastSaved) throw new Error(CHANGED);
       pendingImport = parseSave(transfer, sizes);
       panel = "import";
       message = "";
@@ -203,10 +217,13 @@
   }
   function importSave() {
     if (!pendingImport) return;
-    // Replacement is explicit, and a failed write never claims an imported save is durable.
-    if (!store(pendingImport)) {
-      message =
-        "Could not save the import. Your current progress is unchanged.";
+    try {
+      const raw = JSON.stringify(pendingImport);
+      replaceSave(raw, lastSaved, sizes);
+      lastSnapshot = lastSaved = raw;
+    } catch (error) {
+      message = error instanceof Error && error.message === CHANGED ? CHANGED :
+        "Could not save the import and undo copy. Check free space.";
       return;
     }
     save = pendingImport;
@@ -348,12 +365,18 @@
     window.addEventListener("pointerup", finishDrag);
     window.addEventListener("pointercancel", cancelDrag);
     window.addEventListener("blur", stopDrag);
+    const checkOtherTab = (event: StorageEvent) => {
+      if (event.storageArea === localStorage && (event.key === SAVE_KEY || event.key === null)
+          && localStorage.getItem(SAVE_KEY) !== lastSaved) warning = CHANGED;
+    };
+    window.addEventListener("storage", checkOtherTab);
     window.addEventListener("pagehide", persist);
     return () => {
       updater?.destroy();
       window.removeEventListener("pointerup", finishDrag);
       window.removeEventListener("pointercancel", cancelDrag);
       window.removeEventListener("blur", stopDrag);
+      window.removeEventListener("storage", checkOtherTab);
       window.removeEventListener("pagehide", persist);
     };
   });
@@ -721,6 +744,7 @@
           bind:checked={save.autoCross}
           onchange={persist}
         /></label
+      ><button id="game-files" onclick={() => location.replace('/transfer.html')}><IconShare size={23} /><span>save / load files</span></button
       ><button onclick={exportSave}
         ><IconShare size={23} /><span>move saved progress</span></button
       >{#if pwa.installable}<button
@@ -806,8 +830,11 @@
     </div>
   {:else if panel === "import"}
     <p>
-      This code contains {pendingImport?.completed.length} completed puzzles. Importing
-      replaces progress and settings on this device.
+      Saved here: {savedCount(lastSaved, sizes)}.
+      {#if warning}This tab: {save.completed.length}. Unsaved changes will be lost.{/if}
+      Code: {pendingImport?.completed.length} completed puzzles. Importing
+      replaces progress and settings. Close other Doku tabs first.
+      Find the last readable save in save / load files.
     </p>
     <p aria-live="polite">{message}</p>
     <div class="dialog-actions">

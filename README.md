@@ -16,6 +16,16 @@ Inspired by the rules of games such as Meowdoku, not a copy of its assets or boa
 No ads, hearts, accounts, timers, purchases, analytics or third-party runtime requests.
 Progress stays in browser storage. Export it before moving to another browser or shortcut.
 
+More → save / load files prepares a Doku backup, or restores Doku from a
+game shelf file or save code. Compare completed puzzles before confirming.
+The last readable save stays on this device under Review undo copy, including
+after a code import. It is not included in the downloaded file.
+
+Close other tabs before restoring, especially copies opened before updating.
+This version checks for a changed save before writing. It cannot stop an
+older version writing or lock simultaneous edits. If another tab has changed
+the save, copy any unsaved work as a code before reloading.
+
 ## development
 
 Node 24+, npm. `npm ci`, `npx playwright install chromium webkit`, then `npm run verify`.

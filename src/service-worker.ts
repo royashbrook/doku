@@ -65,8 +65,15 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     (async () => {
       const own = await caches.open(cacheName);
-      if (request.mode === "navigate")
+      if (request.mode === "navigate") {
+        if (["/transfer", "/transfer.html"].includes(url.pathname)) {
+          const page = await own.match("/transfer.html");
+          // A cached host redirect cannot be replayed as a navigation.
+          if (page?.redirected) return new Response(page.body, { headers: page.headers });
+          return page ?? fetch(request);
+        }
         return (await own.match("/")) ?? fetch(request);
+      }
       return (
         (await own.match(url.pathname)) ??
         (await caches.match(request)) ??
