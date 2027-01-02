@@ -1,5 +1,8 @@
 import type { Cell } from "./puzzle.ts";
 export const SAVE_KEY = "doku.save.v1";
+export const UNDO_KEY = "doku.undo.v1";
+export const CHANGED =
+  "Progress changed in another tab. Reload to see it. Changes here are not saving.";
 export interface Save {
   schema: 1;
   skin: "cats" | "poodles";
@@ -72,18 +75,22 @@ export function parseSave(raw: string, sizes: number[]): Save {
 }
 export function load(sizes: number[]): {
   save: Save;
+  raw: string | null;
   warning: string;
   blocked: boolean;
 } {
+  let raw = null;
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    raw = localStorage.getItem(SAVE_KEY);
     return {
-      save: raw ? parseSave(raw, sizes) : fresh(),
+      raw,
+      save: raw === null ? fresh() : parseSave(raw, sizes),
       warning: "",
       blocked: false,
     };
   } catch {
     return {
+      raw,
       save: fresh(),
       warning:
         "Your saved data could not be read. It has not been replaced. You can still play.",
@@ -91,11 +98,30 @@ export function load(sizes: number[]): {
     };
   }
 }
-export function store(save: Save): boolean {
+// Compare the exact bytes we loaded, not just the win count. A board edit
+// or a change of settings can have the same count. This is not a lock.
+export function store(raw: string, expected: string | null) {
+  if (localStorage.getItem(SAVE_KEY) !== expected) throw new Error(CHANGED);
+  if (raw !== expected) localStorage.setItem(SAVE_KEY, raw);
+}
+
+export function replaceSave(raw: string, expected: string | null) {
+  if (localStorage.getItem(SAVE_KEY) !== expected) throw new Error(CHANGED);
+  if (raw === expected) return;
+  const previous = localStorage.getItem(UNDO_KEY);
+  if (expected !== null) {
+    localStorage.setItem(UNDO_KEY, expected);
+    if (localStorage.getItem(UNDO_KEY) !== expected)
+      throw new Error("Could not keep an undo copy.");
+  }
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
-    return true;
-  } catch {
-    return false;
+    store(raw, expected);
+  } catch (error) {
+    // A larger import can exceed quota after the undo copy succeeded.
+    if (expected !== null && localStorage.getItem(UNDO_KEY) === expected) {
+      if (previous === null) localStorage.removeItem(UNDO_KEY);
+      else localStorage.setItem(UNDO_KEY, previous);
+    }
+    throw error;
   }
 }

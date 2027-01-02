@@ -11,6 +11,7 @@ export default defineConfig({
     target: "es2022",
     license: { fileName: "licenses.md" },
     rolldownOptions: {
+      input: ["index.html", "transfer.html"],
       output: { postBanner: "/* Dependency notices: /licenses.md */" },
     },
   },

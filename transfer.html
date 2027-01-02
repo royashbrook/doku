@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#111530">
 <title>Save files · Game Shelf</title>
 <link rel="stylesheet" href="/transfer.css">
-<script type="module" src="/transfer.js"></script>
+<script type="module" src="/src/transfer.ts"></script>
 </head>
 <body>
 <main>
@@ -15,7 +15,7 @@
 <p>This file holds only Doku. Open Files on the Game Shelf to bring it over. Your original stays here.</p>
 <section id="actions">
 <label for="which">Back up</label>
-<select id="which"></select>
+<select id="which"><option value="doku">Doku</option></select>
 <button id="make">Prepare backup</button>
 <div id="ready" hidden>
 <button id="share" hidden>Share · Save to Files</button>
@@ -24,9 +24,10 @@
 </div>
 <hr>
 <h2>Restore</h2>
-<p id="pick-help">Choose a shelf backup or individual game files. Close other game tabs first.</p>
+<p id="pick-help">Close other Doku tabs first. Choose a Doku file or a shelf backup. Only Doku will be restored.</p>
 <button id="load">Load from Files</button>
-<input type="file" id="pick" multiple hidden>
+<input type="file" id="pick" hidden>
+<button id="undo" hidden>Review undo copy</button>
 <details id="legacy">
 <summary>Have a save code or rescue link?</summary>
 <label for="code">Paste a progress backup, not a shared level.</label>
@@ -37,9 +38,9 @@
 <section id="review" hidden>
 <h2>Check before restoring</h2>
 <ul></ul>
-<p>Replace means all saved progress and creations for that game here will be replaced. Other games stay as they are.</p>
+<p>Restoring replaces Doku progress and settings here. We keep one undo copy of the save you replace on this device.</p>
 <button id="cancel">Cancel</button>
-<button id="confirm">Restore listed saves</button>
+<button id="confirm">Restore Doku</button>
 </section>
 <p role="status" id="notice"></p>
 </main>
