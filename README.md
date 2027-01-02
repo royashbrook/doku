@@ -18,7 +18,7 @@ Progress stays in browser storage. Export it before moving to another browser or
 
 More → save / load files prepares a Doku backup, or restores Doku from a
 game shelf file or save code. Compare completed puzzles before confirming.
-One previous save stays on this device under Review undo copy, including
+The last readable save stays on this device under Review undo copy, including
 after a code import. It is not included in the downloaded file.
 
 Close other tabs before restoring, especially copies opened before updating.

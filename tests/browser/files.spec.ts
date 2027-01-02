@@ -50,7 +50,7 @@ test("a stale board edit and a pending code cannot overwrite a newer save", asyn
   await page.getByRole("button", { name: "move saved progress" }).click();
   await page.getByRole("textbox").fill(older);
   await page.getByRole("button", { name: "import code" }).click();
-  await expect(page.getByRole("dialog")).toContainText("Here: 1");
+  await expect(page.getByRole("dialog")).toContainText("Saved here: 1");
   const other = await context.newPage();
   await other.goto("/transfer.html");
   await other.setInputFiles("#pick", file(newer));
@@ -183,12 +183,31 @@ test("code import shows both counts and the previous save is recoverable from Fi
   await page.getByRole("button", { name: "move saved progress" }).click();
   await page.getByRole("textbox").fill(older);
   await page.getByRole("button", { name: "import code" }).click();
-  await expect(page.getByRole("dialog")).toContainText("Here: 240");
+  await expect(page.getByRole("dialog")).toContainText("Saved here: 240");
   await expect(page.getByRole("dialog")).toContainText("Code: 1");
   await page.getByRole("button", { name: "use this progress" }).click();
   expect(JSON.parse((await saved(page))!)).toEqual(JSON.parse(older));
   await files(page);
   await page.click("#undo");
+  await page.click("#confirm");
+  expect(await saved(page)).toBe(newer);
+});
+
+test("replacing unreadable progress keeps the last usable undo copy", async ({
+  page,
+}) => {
+  await seed(page, "{broken");
+  await files(page);
+  await page.evaluate(
+    ([key, value]) => localStorage.setItem(key, value),
+    [UNDO_KEY, newer],
+  );
+  await page.setInputFiles("#pick", file(older));
+  await expect(page.locator("#review")).toContainText("unreadable");
+  await page.click("#confirm");
+  expect(await saved(page)).toBe(older);
+  await page.click("#undo");
+  await expect(page.locator("#review")).toContainText("Undo copy: 240");
   await page.click("#confirm");
   expect(await saved(page)).toBe(newer);
 });

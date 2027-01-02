@@ -105,20 +105,36 @@ export function store(raw: string, expected: string | null) {
   if (raw !== expected) localStorage.setItem(SAVE_KEY, raw);
 }
 
-export function replaceSave(raw: string, expected: string | null) {
+export function savedCount(raw: string | null, sizes: number[]) {
+  if (raw === null) return 0;
+  try {
+    return parseSave(raw, sizes).completed.length;
+  } catch {
+    return "unreadable";
+  }
+}
+
+export function replaceSave(
+  raw: string,
+  expected: string | null,
+  sizes: number[],
+) {
   if (localStorage.getItem(SAVE_KEY) !== expected) throw new Error(CHANGED);
   if (raw === expected) return;
-  const previous = localStorage.getItem(UNDO_KEY);
-  if (expected !== null) {
-    localStorage.setItem(UNDO_KEY, expected);
-    if (localStorage.getItem(UNDO_KEY) !== expected)
-      throw new Error("Could not keep an undo copy.");
+  // Never displace a usable recovery copy with a broken save.
+  if (expected === null || savedCount(expected, sizes) === "unreadable") {
+    store(raw, expected);
+    return;
   }
+  const previous = localStorage.getItem(UNDO_KEY);
+  localStorage.setItem(UNDO_KEY, expected);
+  if (localStorage.getItem(UNDO_KEY) !== expected)
+    throw new Error("Could not keep an undo copy.");
   try {
     store(raw, expected);
   } catch (error) {
     // A larger import can exceed quota after the undo copy succeeded.
-    if (expected !== null && localStorage.getItem(UNDO_KEY) === expected) {
+    if (localStorage.getItem(UNDO_KEY) === expected) {
       if (previous === null) localStorage.removeItem(UNDO_KEY);
       else localStorage.setItem(UNDO_KEY, previous);
     }

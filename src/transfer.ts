@@ -5,6 +5,7 @@ import {
   UNDO_KEY,
   parseSave,
   replaceSave,
+  savedCount,
 } from "./lib/storage.ts";
 
 const sizes = boards.map((b) => b.size);
@@ -112,15 +113,15 @@ function extract(text: string): string {
 function preview(after: string, label: string) {
   const incoming = count(after);
   const before = localStorage.getItem(SAVE_KEY);
-  let here;
-  try {
-    here = before === null ? 0 : count(before);
-  } catch {
-    here = "unreadable";
-  }
-  const rows = ["Here: " + here, label + ": " + incoming].map((text) => {
+  const here = savedCount(before, sizes);
+  const rows = [
+    here === "unreadable"
+      ? "Here: unreadable"
+      : "Here: " + here + " completed puzzles",
+    label + ": " + incoming + " completed puzzles",
+  ].map((text) => {
     const li = document.createElement("li");
-    li.textContent = text + " completed puzzles";
+    li.textContent = text;
     return li;
   });
   review.querySelector("ul")!.replaceChildren(...rows);
@@ -163,7 +164,7 @@ button("cancel").onclick = () => reset();
 button("confirm").onclick = () => {
   if (!pending) return;
   try {
-    replaceSave(pending.after, pending.before);
+    replaceSave(pending.after, pending.before, sizes);
     code.value = "";
     reset("Restored. Return to Doku to play.");
   } catch (error) {

@@ -29,7 +29,7 @@
   import { paint, palette } from "./lib/colors.ts";
   import type { Cell, Hint, Puzzle } from "./lib/puzzle.ts";
   import {
-    CHANGED, SAVE_KEY, load, parseSave, replaceSave, store,
+    CHANGED, SAVE_KEY, load, parseSave, replaceSave, savedCount, store,
   } from "./lib/storage.ts";
   import type { Save } from "./lib/storage.ts";
   import { startPwa, initialPwaState } from "./lib/pwa.ts";
@@ -219,7 +219,7 @@
     if (!pendingImport) return;
     try {
       const raw = JSON.stringify(pendingImport);
-      replaceSave(raw, lastSaved);
+      replaceSave(raw, lastSaved, sizes);
       lastSnapshot = lastSaved = raw;
     } catch (error) {
       message = error instanceof Error && error.message === CHANGED ? CHANGED :
@@ -830,10 +830,11 @@
     </div>
   {:else if panel === "import"}
     <p>
-      Here: {writesBlocked ? "unreadable" : lastSaved === null ? 0 : parseSave(lastSaved, sizes).completed.length}.
+      Saved here: {savedCount(lastSaved, sizes)}.
+      {#if warning}This tab: {save.completed.length}. Unsaved changes will be lost.{/if}
       Code: {pendingImport?.completed.length} completed puzzles. Importing
       replaces progress and settings. Close other Doku tabs first.
-      Find the previous save in save / load files.
+      Find the last readable save in save / load files.
     </p>
     <p aria-live="polite">{message}</p>
     <div class="dialog-actions">
